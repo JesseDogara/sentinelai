@@ -32,6 +32,7 @@ class ReportingTests(unittest.TestCase):
             self.assertIn(b'certify security', report.data)
             self.assertEqual(client.get('/scans/999/export/md').status_code, 404)
             self.assertEqual(client.get('/scans/1/export/html').status_code, 404)
+            self.assertEqual(client.get('/scans/1/export/hackerone').status_code, 404)
             self.assertIn(b'No matching assessments', client.get('/?type=api').data)
             self.assertEqual(len(app.get_history(scan_type='ip', query='::1')), 1)
             self.assertEqual(len(app.get_history(query="' OR 1=1 --")), 0)

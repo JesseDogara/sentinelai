@@ -3,6 +3,7 @@ from collections import deque
 from scanner import scan_target
 from api_scanner import scan_api
 from network_scanner import scan_domain, scan_ip
+from bounty_scanner import PROGRAMS as BOUNTY_PROGRAMS, scan_bounty
 from access_lab import run_access_lab
 import hmac
 from urllib.parse import urlsplit
@@ -24,7 +25,7 @@ configured_secret = os.environ.get("SENTINELAI_SECRET_KEY")
 if PUBLIC_MODE and not configured_secret:
     raise RuntimeError("SENTINELAI_SECRET_KEY is required in public mode.")
 app.secret_key = configured_secret or secrets.token_hex(32)
-SCANNER_VERSION = "0.6.0"
+SCANNER_VERSION = "0.7.0"
 trusted_hosts = ["localhost", "127.0.0.1", "[::1]"]
 if PUBLIC_MODE:
     trusted_hosts.append(".onrender.com")
@@ -35,7 +36,8 @@ app.config.update(MAX_CONTENT_LENGTH=16_384, SESSION_COOKIE_SAMESITE="Strict",
                   TRUSTED_HOSTS=trusted_hosts)
 if os.environ.get("SENTINELAI_PROXY_FIX") == "1":
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
-SCAN_LABELS = {"website": "Website", "api": "API", "domain": "Domain", "ip": "IP Address", "access_lab": "Access-control lab"}
+SCAN_LABELS = {"website": "Website", "api": "API", "domain": "Domain", "ip": "IP Address",
+               "bounty": "Bug-bounty safe scan", "access_lab": "Access-control lab"}
 SCANNERS = {"website": scan_target, "api": scan_api, "domain": scan_domain, "ip": scan_ip}
 VISIBLE_SCAN_LABELS = {key: value for key, value in SCAN_LABELS.items()
                        if not PUBLIC_MODE or key != "access_lab"}
@@ -43,6 +45,7 @@ app.jinja_env.globals["scan_labels"] = VISIBLE_SCAN_LABELS
 app.jinja_env.globals["scan_types"] = {key: SCAN_LABELS[key] for key in SCANNERS}
 app.jinja_env.globals["public_mode"] = PUBLIC_MODE
 app.jinja_env.globals["scanner_version"] = SCANNER_VERSION
+app.jinja_env.globals["bounty_programs"] = BOUNTY_PROGRAMS
 
 DB_PATH = Path(os.environ.get("SENTINELAI_DB_PATH", Path(__file__).parent / "sentinelai.db"))
 _RATE_LOCK = Lock()
@@ -269,16 +272,22 @@ def scan():
         return dashboard(target=target), 400
 
     scan_type = request.form.get("scan_type", "website")
-    if scan_type not in SCANNERS:
-        flash("Choose Website, API, Domain or IP Address.")
+    if scan_type not in (*SCANNERS, "bounty"):
+        flash("Choose a supported assessment type.")
         return redirect(url_for("index"))
     slot_acquired = not PUBLIC_MODE or _SCAN_SLOTS.acquire(blocking=False)
     if not slot_acquired:
         abort(503, description="The scanner is busy. Try again shortly.")
     try:
         started = monotonic()
-        result = (scan_ip(target, reverse_dns=request.form.get("reverse_dns") == "on")
-                  if scan_type == "ip" else SCANNERS[scan_type](target))
+        if scan_type == "ip":
+            result = scan_ip(target, reverse_dns=request.form.get("reverse_dns") == "on")
+        elif scan_type == "bounty":
+            if request.form.get("policy_confirmed") != "on":
+                raise ValueError("Confirm that you re-read the current program policy before running automation.")
+            result = scan_bounty(target, request.form.get("program_id", ""))
+        else:
+            result = SCANNERS[scan_type](target)
         result["scan_type"] = scan_type
         result["scanned_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         result["duration_ms"] = round((monotonic() - started) * 1000)
@@ -342,15 +351,21 @@ def scan_detail(scan_id):
 
 @app.get("/scans/<int:scan_id>/export/<format_name>")
 def export_scan(scan_id, format_name):
-    if format_name not in ("json", "md"):
+    if format_name not in ("json", "md", "hackerone"):
         abort(404)
     result = load_scan(scan_id, current_owner_token())
     if format_name == "json":
         content, mime = json.dumps(result, ensure_ascii=False, indent=2), "application/json"
+    elif format_name == "hackerone":
+        if result.get("scan_type") != "bounty":
+            abort(404)
+        from reporting import hackerone_report_draft
+        content, mime = hackerone_report_draft(result, scan_id), "text/markdown"
     else:
         content, mime = markdown_report(result, scan_id), "text/markdown"
+    extension = "json" if format_name == "json" else "md"
     return Response(content, mimetype=mime, headers={
-        "Content-Disposition": f'attachment; filename="sentinelai-assessment-{scan_id}.{format_name}"',
+        "Content-Disposition": f'attachment; filename="sentinelai-{format_name}-{scan_id}.{extension}"',
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "no-store",
     })

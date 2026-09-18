@@ -13,6 +13,7 @@
     <nav class="report-actions" aria-label="Export assessment">
       <a href="{{ url_for('export_scan', scan_id=scan_id, format_name='md') }}">Download report</a>
       <a href="{{ url_for('export_scan', scan_id=scan_id, format_name='json') }}">Download evidence (JSON)</a>
+      {% if result.get("scan_type") == "bounty" %}<a href="{{ url_for('export_scan', scan_id=scan_id, format_name='hackerone') }}">Download HackerOne draft</a>{% endif %}
     </nav>
     {% set scan_type = result.get("scan_type", "website") %}
     {% set scan_label = scan_labels.get(scan_type, scan_type) %}
@@ -22,6 +23,13 @@
       <p class="subtitle">{{ result["rating"] }}</p>
       {% if result.get("scanned_at") %}<p class="muted">Recorded {{ result["scanned_at"] }} · {{ result["duration_ms"] }} ms · Scanner {{ result["scanner_version"] }}</p>{% endif %}
     </section>
+
+    {% if scan_type == "bounty" %}
+    <section class="alert">
+      <strong>{{ result.get("submission_status", "Not submission-ready") }}.</strong>
+      Automated observations are not proof of a vulnerability. Re-check the live policy and manually validate eligible impact before submitting.
+    </section>
+    {% endif %}
 
     {% if result.get("summary") %}
     <section class="card grid">
@@ -49,6 +57,13 @@
       </div>
     </section>
 
+    {% endif %}
+    {% if result.get("rpc_evidence") %}
+    <section class="card"><h2>Read-only JSON-RPC evidence</h2>
+      <div class="table-scroll"><table><thead><tr><th>Method</th><th>HTTP</th><th>Result</th><th>Error</th></tr></thead><tbody>
+      {% for item in result["rpc_evidence"] %}<tr><td>{{ item["method"] }}</td><td>{{ item["http_status"] }}</td><td>{{ item["rpc_result"] }}</td><td>{{ item["rpc_error"] }}</td></tr>{% endfor %}
+      </tbody></table></div>
+    </section>
     {% endif %}
     {% if result.get("access_comparisons") %}
     <section class="card">
@@ -98,6 +113,7 @@
             <span class="badge">{{ finding["severity"] }}</span>
           </div>
           <p><strong>Status:</strong> {{ finding["status"] }}</p>
+          {% if finding.get("classification") %}<p><strong>Classification:</strong> {{ finding["classification"] }}</p>{% endif %}
           <p>{{ finding["description"] }}</p>
           <p><strong>{{ "Remediation" if scan_type == "website" else "Next step" }}:</strong> {{ finding["remediation"] }}</p>
         </article>

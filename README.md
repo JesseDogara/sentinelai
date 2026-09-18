@@ -2,7 +2,7 @@
 
 A security assessment dashboard for learning, inspection and evidence-based
 reporting. It runs privately on your computer and has a restricted public mode for
-portfolio deployment. Four assessment modules and a separate local training lab
+portfolio deployment. Five assessment modules and a separate local training lab
 keep each workflow's scope understandable.
 
 - **Public beta:** https://sentinelai-vn61.onrender.com
@@ -18,10 +18,26 @@ spins down. See the in-app beta guide before testing an authorized target.
 | API | One unauthenticated GET; status, content type, HTTPS, security/CORS/rate-limit headers and authentication-response observations | Correct authentication, CORS or rate-limit enforcement |
 | Domain | Exact-name A, AAAA, CNAME, MX, NS, TXT and CAA DNS queries | Subdomain inventory, ownership, reputation, DNSSEC or effective email/CAA policy |
 | IP Address | Local IPv4/IPv6 normalization and range flags; optional PTR lookup | Reachability, open ports, service security or ownership |
+| Bug-bounty safe scan | Program-specific scope allowlist plus a bounded Kong GET or four read-only Arc testnet JSON-RPC calls | A confirmed vulnerability, exploitability, impact or submission eligibility |
 
 Only assess systems you own or have permission to test. No exploitation,
 credential guessing, port sweeps or smart-contract scanning is included.
 This is a learning product, not a penetration test or security certification.
+
+### Bug-bounty safe scan
+
+The bug-bounty module starts with two conservative policy profiles whose scope was
+checked on 2026-09-18: Kong HackerOne web/API assets and Arc's two testnet RPC
+endpoints. The Kong profile makes one unauthenticated GET without following a
+redirect. The Arc profile permits only `eth_chainId`, `net_version`,
+`web3_clientVersion` and `eth_blockNumber`, caps each response at 32 KiB, and
+blocks mainnet, arbitrary paths, arbitrary methods and redirects.
+
+The profile is a safety control, not a permanent copy of HackerOne policy. Users
+must re-read the live scope and automation rules before each run. Results remain
+observations, and the downloadable HackerOne draft leaves title, reproduction and
+impact as explicit manual-validation gaps. See
+[the safe-scan guide](docs/bug-bounty-safe-scan.md).
 
 ## Setup: macOS, Linux and Windows
 
@@ -226,7 +242,7 @@ limits, redaction guarantees and the code to study.
 
 ## Use the dashboard
 
-1. Choose Website, API, Domain or IP Address. Input guidance changes with the type.
+1. Choose Website, API, Domain, IP Address or Bug-bounty safe scan. Input guidance changes with the type.
 2. Enter the exact target. Domains take `example.com`, not a URL. IP takes one
    address such as `127.0.0.1` or `::1`, not a subnet, URL or zone identifier.
 3. For IP, optionally enable reverse DNS. With it disabled, classification sends
@@ -285,17 +301,17 @@ macOS / Linux / WSL (with `/usr/bin/dig` installed):
 .venv/bin/python -m unittest discover -v
 ```
 
-Native Windows: run the Website/API, local IP and reporting regression tests:
+Native Windows: run the Website/API, local IP, bug-bounty and reporting regression tests:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest -v test_api test_reporting test_access_lab
+.\.venv\Scripts\python.exe -m unittest -v test_api test_bounty test_reporting test_access_lab
 ```
 
 The full DNS test suite currently requires the Unix DNS utility to be present,
 even though responses are mocked. Run the full suite inside WSL for that coverage.
 
 Tests use isolated databases, local HTTP fixtures and mocked DNS responses. They
-cover all four routes, migration, parsing, malformed input, 401/403/302/429/500,
+cover all five assessment routes, migration, parsing, malformed input, 401/403/302/429/500,
 timeouts, NXDOMAIN/SERVFAIL/refused/truncated DNS, query limits, optional PTR,
 HTML/Markdown escaping, report downloads, filters and refresh without duplicate
 scans. Automated DNS fixtures are deterministic; a separate real resolver smoke
@@ -313,13 +329,16 @@ container builds on Linux, and Dependabot proposes dependency updates monthly.
 
 - `app.py`: module routing, safety controls, persistence, filters and report downloads.
 - `target_safety.py`: public destination validation and URL query redaction.
-- `.python-version`: pins Render's native runtime to the Python 3.12 release line.\n- `Dockerfile`, `render.yaml`: production Gunicorn container and Render Blueprint.
+- `.python-version`: pins Render's native runtime to the Python 3.12 release line.
+- `Dockerfile`, `render.yaml`: production Gunicorn container and Render Blueprint.
 - `scanner.py`: existing Website checks.
 - `api_scanner.py`: bounded API observations.
 - `network_scanner.py`: input validation, bounded DNS, IP metadata.
-- `reporting.py`: original Markdown report generation.
+- `bounty_scanner.py`: program scope allowlists and bounded Kong/Arc automation.
+- `reporting.py`: assessment reports and incomplete HackerOne draft generation.
 - `access_lab.py`: ephemeral training API, strict lab request scope and evidence comparison.
 - `docs/access-control-lab.md`: the two-account lesson and its limits.
+- `docs/bug-bounty-safe-scan.md`: supported profiles, workflow and exclusions.
 - `templates/`, `static/`: dashboard, results, accessible controls and progress.
 - `test_*.py`: regression checks.
 - `docs/learning-journal.md`: milestones and concepts to study.

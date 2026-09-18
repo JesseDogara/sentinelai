@@ -31,7 +31,8 @@
           <li>Records one unauthenticated API response without reading its body.</li>
           <li>Collects bounded exact-name DNS observations.</li>
           <li>Explains IP address properties without port scanning.</li>
-          <li>Exports saved evidence as Markdown and JSON.</li>
+          <li>Enforces narrow Kong and Arc bug-bounty scope profiles.</li>
+          <li>Exports evidence and a clearly incomplete HackerOne draft.</li>
         </ul>
       </section>
 
@@ -49,12 +50,12 @@
       <section class="card">
         <h2>Engineering</h2>
         <p>Python 3.12, Flask, Requests and SQLite; Waitress serves local use and Gunicorn runs the live Render service. A non-root Docker deployment is also included in the repository.</p>
-        <p>Regression tests cover scanner bounds, failure handling, output escaping, CSRF/Host checks, report exports, public destination filtering and visitor isolation.</p>
+        <p>Regression tests cover scanner bounds, bug-bounty allowlists, fixed read-only RPC methods, failure handling, output escaping, CSRF/Host checks, report exports, public destination filtering and visitor isolation.</p>
       </section>
 
       <section class="card">
         <h2>Honest boundaries</h2>
-        <p>SentinelAI makes observations; it does not exploit targets, guess credentials, sweep ports, confirm vulnerabilities or prove that a system is secure.</p>
+        <p>SentinelAI makes observations; it does not exploit targets, guess credentials, sweep ports, confirm vulnerabilities or prove that a system is secure. Its program profiles do not replace the live HackerOne policy.</p>
         <p>Only systems owned by the operator or covered by explicit authorization should be assessed.</p>
       </section>
     </div>

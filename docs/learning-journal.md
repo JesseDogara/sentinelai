@@ -279,6 +279,10 @@ commit and fast-forward reference operations were used without rewriting existin
 history. Render did not receive the connector-created push event automatically, so
 the same committed revisions were deliberately deployed through the Render API.
 
+Render initially selected its Python 3.14 default for the native service. A root
+`.python-version` file now pins native builds to the Python 3.12 release line used
+by the project and CI, removing that runtime/documentation mismatch.
+
 A cloud verification browser sent `Origin: null` for form submissions. SentinelAI
 rejected it with 403. A temporary diagnostic recorded only origin/proxy metadata and
 confirmed that Render supplied the correct HTTPS scheme and host. The diagnostic was
@@ -306,4 +310,37 @@ live native-Python Render service from the repository's optional Docker deployme
 Created a factual public-beta launch checklist, portfolio case study and social-media
 draft pack. No customer accounts, permanent database, payment system, testimonials,
 AI model or paid plan is claimed. Those remain potential later phases after genuine
-tester feedback.\nRender initially selected its Python 3.14 default for the native service. A root\n`.python-version` file now pins native builds to the Python 3.12 release line used\nby the project and CI, removing that runtime/documentation mismatch.\n
+tester feedback.
+
+
+## September 18, 2026 — Program-aware bug-bounty automation
+
+### Completed work
+
+Added a fifth assessment type with conservative Kong and Arc HackerOne profiles.
+Kong automation is limited to one unauthenticated GET against an explicit hostname
+allowlist. Arc automation accepts only the two testnet RPC hosts and four fixed,
+read-only JSON-RPC methods. Mainnet, arbitrary RPC methods, redirects, nonstandard
+ports and out-of-scope hostnames are rejected.
+
+Added method-level evidence, an Observation classification, a visible “not
+submission-ready” state and a HackerOne draft export whose title, reproduction and
+impact remain explicit manual-validation gaps. The dashboard requires users to
+confirm that they re-read the current program policy before each automated run.
+
+### Verification results
+
+- All 35 regression tests passed, including six bug-bounty safety tests.
+- Tests verify that rejected targets cause no scanner request, Arc uses only the
+  fixed read-only method list, redirects stay disabled and raw automation is not
+  presented as a confirmed vulnerability.
+- Python compilation and diff checks passed.
+- A production Gunicorn smoke test returned HTTP 200 for the health, dashboard and
+  portfolio routes with scanner version 0.7.0 and the new controls visible.
+
+### Lessons learned
+
+- Program policy belongs in a deny-by-default allowlist, not free-form scanner input.
+- A policy snapshot must record its date and still require a live-policy re-check.
+- Automated reconnaissance can collect useful evidence without claiming that the
+  evidence proves exploitability, impact or bounty eligibility.

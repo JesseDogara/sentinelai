@@ -45,10 +45,19 @@
         <label for="scan_type">Scan type</label>
         <select id="scan_type" name="scan_type">
           {% for value, label in scan_types.items() %}<option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          <option value="bounty" {% if selected_type == "bounty" %}selected{% endif %}>Bug-bounty safe scan</option>
         </select>
         <p id="scan-help" class="muted" aria-live="polite">Website/API: enter a URL. Domain: enter an exact domain name. IP: enter one IPv4 or IPv6 address.</p>
         <label id="target-label" for="target">Target</label>
         <input id="target" name="target" value="{{ target }}" placeholder="https://example.com" aria-describedby="scan-help" autocomplete="off" spellcheck="false" required maxlength="2048">
+        <div id="bounty-options" hidden>
+          <label for="program_id">Program safety profile</label>
+          <select id="program_id" name="program_id" disabled>
+            {% for value, program in bounty_programs.items() %}<option value="{{ value }}" data-placeholder="{{ program.target_hint }}">{{ program.name }} — {{ program.mode }}</option>{% endfor %}
+          </select>
+          <p class="muted">SentinelAI enforces a conservative allowlist, but HackerOne policies can change.</p>
+          <label class="checkbox-row"><input id="policy_confirmed" type="checkbox" name="policy_confirmed" disabled> I re-read the live program scope and automation rules before this scan</label>
+        </div>
         <label id="reverse-option" class="checkbox-row" hidden><input type="checkbox" name="reverse_dns"> Look up reverse DNS (PTR) for this IP</label>
         {% if public_mode %}<label class="checkbox-row"><input type="checkbox" name="authorized" required> I own this target or have explicit permission to assess it</label>{% endif %}
         <button id="scan-button" type="submit">Run assessment</button>
@@ -91,7 +100,7 @@
     </section>
     <section class="card">
       <h2>Know what each assessment covers</h2>
-      <p class="muted">Website checks HTTPS and common headers. API observes one unauthenticated GET. Domain reads DNS records for an exact name. IP explains address flags, with an optional reverse-DNS lookup.</p>
+      <p class="muted">Website checks HTTPS and common headers. API observes one unauthenticated GET. Domain reads DNS records for an exact name. IP explains address flags. Bug-bounty mode enforces a narrow program allowlist before bounded automation.</p>
       <p class="muted">Observations are evidence to review, not proof that a system is secure. No exploitation, credential guessing or port sweeps are performed.</p>
     </section>
     <footer class="site-footer"><a href="{{ url_for('beta_page') }}">Beta, privacy and feedback</a><span>Scanner {{ scanner_version }}</span></footer>

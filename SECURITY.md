@@ -3,6 +3,9 @@
 SentinelAI is intended for authorized assessments. It does not verify that a target
 is in a bounty program's scope, and an observation is not a confirmed vulnerability.
 Check scope and automation rules yourself before sending requests.
+The built-in bug-bounty profiles are conservative snapshots, not a substitute for
+the live program policy. A successful automated observation is not a confirmed or
+submission-eligible vulnerability.
 
 ## Running it safely
 
