@@ -341,7 +341,6 @@ container builds on Linux, and Dependabot proposes dependency updates monthly.
 - `docs/bug-bounty-safe-scan.md`: supported profiles, workflow and exclusions.
 - `templates/`, `static/`: dashboard, results, accessible controls and progress.
 - `test_*.py`: regression checks.
-- `docs/learning-journal.md`: milestones and concepts to study.
 - `docs/product-roadmap.md`: quality priorities and future milestones.
 
 No AI model is connected yet. Future additions should earn their place through
